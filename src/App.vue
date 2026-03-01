@@ -1,59 +1,85 @@
 <template>
-  <h1>{{ message }}</h1>
-  <img v-bind:src = "imageUrl" alt="" />
-<!-- First verbose way -->
-  <br />
-  <img :src = "imageUrl" alt="" />
-<!-- Second nonverbose way -->
-
-  <button @click="changeImg">Change image</button>
-  <hr />
-  <input type="text" :value="defaultInputText" />
-  <hr />
-  <p :class="className">Harry Potter</p>
-<!-- CSS class in a variable -->
-
-  <p :class="{inactive: isInactive, center: isCenter}">Harry Potter</p>
-<!-- ^classes depend on the js boolean value from below's definition -->
-
-  <p :class="['active', 'center']">Harry Potter</p>
-<!-- Can put an array in vbind -->
+  <div class="card">
+    <h2>Message: {{ message }}</h2>
+    <h2>Number: {{ number }}</h2>
+<!--  Use message and number alone here  -->
+    <button @click="changeMessageToUpperCase">
+      Change message to uppercase
+    </button>
+    <button @click="incrementNumber">
+      Increment number
+    </button>
+  </div>
+  <div class="card">
+    <h2>Name: {{ wizard.name }}</h2>
+    <h2>Wand: {{ wizard.wand }}</h2>
+    <button @click="changeNameToUppercase">Change name to uppercase</button>
+    <button @click="changeWandCore">Change wand core</button>
+    <button @click="changeWizard">Change wizard</button>
+  </div>
+  <div class="card">
+    <h2>Array: {{ wizards }}</h2>
+    <button @click="wizards.push('Draco')">Add a new wizard</button>
+<!--  Can add the command here  -->
+  </div>
 </template>
 
 <script setup>
-import { ref } from "vue";
-let message = 'Hello v-bind!'
+import {ref} from "vue";
 
-let imageUrl = ref('/public/img/banner_1.jpg')
+let message = ref('Hello reactivity!')
+let number = ref(1)
 
-function changeImg() {
-  imageUrl.value = '/public/img/banner_2.jpg'
+function changeMessageToUpperCase() {
+  message.value = message.value.toUpperCase()
+  console.log(message)
+}
+function incrementNumber() {
+  number.value += 1
+  console.log(number)
+//   Use message.value here
 }
 
-let defaultInputText = 'Write something here...'
+let wizard = ref({
+  id: 1001,
+  name: "Harry Potter",
+  house: 'Gryffindor',
+  age: 17,
+  wand: {
+    core: 'Phoenix Feather',
+    wood: 'Holly'
+  }
+})
 
-let className = 'active'
+function changeNameToUppercase() {
+  wizard.value.name = wizard.value.name.toUpperCase()
+}
 
-let isInactive = ref(false)
-let isCenter = ref(false)
+function changeWandCore() {
+  wizard.value.wand.core = 'Unicorn hair'
+}
+
+function changeWizard() {
+  wizard.value = {
+    id: 1002,
+    name: "Hermione",
+    house: 'Gryffindor',
+    age: 17,
+    wand: {
+      core: 'Dragon heartstring',
+      wood: 'Vine'
+    }
+  }
+}
+
+let wizards = ref(['Harry', 'Hermione', 'Ron'])
 </script>
 
 <style scoped>
-img {
-  max-width: 300px;
+.card {
+  background-color: purple;
+  color: white;
+  padding: 20px 10px;
+  margin-bottom: 10px;
 }
-
-.active {
-  color: green;
-}
-
-.inactive {
-  color: red;
-  text-decoration: line-through;
-}
-
-.center {
-  text-align: center;
-}
-
 </style>
