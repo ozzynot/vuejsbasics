@@ -1,77 +1,140 @@
 <template>
   <h1>{{ message }}</h1>
-  <button @click="sortUsersByAge">Sort users by age</button>
-  <button @click="hideInactive = !hideInactive">
-<!--    {{ hideInactive ? 'Show all' : 'Hide inactive' }}    Too coupled -->
-    {{ toggleButtonName }}
-  </button>
-<!--  <h2>Number of active users: {{ users.filter((user) => user.isActive).length }}</h2>-->
-<!-- ^ Issue here is that we're coupling the logic with the UI -->
-  <h2>Number of active users: {{ numberOfActiveUsers }}</h2>
-<!-- Unwrapped behind the scenes, .value not needed here -->
-  <h2>Number of active users (method call): {{ computeNumberOfActiveUsers() }}</h2>
-<!-- method version, less practical, does not cache result, therefore, impractical -->
-  <table>
-    <tr>
-      <th>Index</th>
-      <th>Id</th>
-      <th>Name</th>
-      <th>Age</th>
-      <th>Operation</th>
-    </tr>
-    <tr v-for="(user, index) in filteredUsers" :key="user.id">
-      <td>{{ index + 1 }}</td>
-      <td>{{ user.id }}</td>
-      <td :class="{inactive: !user.isActive}">
-        {{ user.name }}
-      </td>
-      <td>{{ user.age }}</td>
-      <td>
-        <button @click="user.isActive = !user.isActive">
-          {{ user.isActive ? 'Deactivate' : 'Restore' }}
-        </button>
-      </td>
-    </tr>
-  </table>
+
+  <div class="card">
+    <h1>Scenario 1: Watch a "ref(primitive value)"</h1>
+    <h2>Number: {{ number }} </h2>
+    <button @click="number++">Increment number by 1</button>
+  </div>
+
+  <div class="card">
+    <h1>Scenario 2: Watch a property in "ref(object)"</h1>
+    <h2>Name: {{ wizard1.name }}</h2>
+    <h2>Wand: {{ wizard1.wand }}</h2>
+    <button @click="wizard1.name=wizard1.name.toUpperCase()">Change name to uppercase</button>
+    <button @click="changeWizard1Wand">Change wand</button>
+    <button @click="wizard1.wand.core = 'Unicorn hair'">Change wand core</button>
+  </div>
+
+  <div class="card">
+    <h1>Scenario 3: Watch a "ref(object)"</h1>
+    <h2>Name: {{ wizard2.name }}</h2>
+    <h2>Wand: {{ wizard2.wand }}</h2>
+    <button @click="wizard2.name=wizard2.name.toUpperCase()">Change name to uppercase</button>
+    <button @click="wizard2.wand.core = 'Phoenix feather'">Change wand core</button>
+    <button @click="changeWizard">Change wizard</button>
+  </div>
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { ref, watch } from 'vue'
 
-let message = ref('Hello computer properties!')
+let message = ref('Hello watchers!')
 
-const users = ref([
-  { id: 1001, name: 'John Smith', age: 26, isActive: false },
-  { id: 1002, name: 'Tom Doe', age: 16, isActive: false },
-  {id: 1003, name: 'Franklin Wong', age: 18, isActive: true }
-])
+//Scenario 1, watching a ref(primitive value)
+let number = ref(1)
 
-let hideInactive = ref(false)
+let unWatch = watch(number, (newValue, oldValue)=>{
+  console.log(
+      'Watch a ref(primitive value: number changes',
+      newValue,
+      oldValue
+  )
+  if (newValue > 5) {
+    unWatch()
+  }
+},
+    {immediate: true})
+// Made to immediately call the function when page is loaded
 
-function sortUsersByAge() {
-  users.value.sort((a, b) => a.age - b.age)
-}
 
-let toggleButtonName = computed(() => hideInactive.value ? 'Show all' : 'Hide inactive')
-
-let numberOfActiveUsers = computed(() => {
-  console.log('computed prop')
-  return users.value.filter((user) => user.isActive).length
+//Scenario 2, watch a property in a ref(object)
+let wizard1 = ref({
+  id: 1001,
+  name: 'Harry Potter',
+  house: 'Gryffindor',
+  age: 17,
+  wand: {
+    core: 'Phoenix feather',
+    wood: 'Holly'
+  }
 })
 
-let computeNumberOfActiveUsers = () => {
-  console.log('method call')
-  return users.value.filter((user) => user.isActive).length
+function changeWizard1Wand() {
+  wizard1.value.wand = {
+    core: 'Dragon heartstring',
+    wood: 'Vine'
+  }
 }
 
-let filteredUsers = computed(() => hideInactive.value ? users.value.filter((user) => user.isActive) : users.value)
+// Below, we create a function that returns wizard1.value.name because watcher cant directly watch a ref obj
+watch(() => wizard1.value.name, (newValue, oldValue)=>{
+  console.log(
+      'Watch a ref(object) property: wizard1 name changes',
+      newValue,
+      oldValue
+  )
+})
+
+watch(() => wizard1.value.wand, (newValue, oldValue) =>{
+  console.log(
+      'Watch a ref(object) property: wizard1 wand changes',
+      newValue,
+      oldValue
+  )
+}, { deep: true }
+// deep watches individual changes to properties in addition to the entire object, as a change in a property creates a new object with a new referenec
+)
 
 
+//Scenario 3, watch a ref(object)
+let wizard2 = ref({
+  id: 1003,
+  name: 'Ron Weasley',
+  house: 'Gryffindor',
+  age: 17,
+  wand: {
+    core: 'Unicorn hair',
+    wood: 'Willow'
+  }
+})
+
+function changeWizard() {
+  wizard2.value = {
+    id: 1002,
+    name: 'Hermione Granger',
+    house: 'Gryffindor',
+    age: 17,
+    wand: {
+      core: 'Dragon heartstring',
+      wood: 'Vine'
+    }
+  }
+}
+
+watch(wizard2, (newValue, oldValue)=> {
+  console.log(
+      'Watch a ref(object): wizard2 changes',
+      newValue,
+      oldValue
+  )
+}, { deep: true })
+
+
+//Scenario 4, watch an array of ref(primitive value), a property of ref(object), and a ref(object)
+watch(
+    [number, () => wizard1.value.name, wizard2],
+    (newValue, oldValue) => {
+      console.log('Watch an array of ref(primitive value), a property of ref(object), and a ref(object)')
+    }, { deep: true }
+)
 </script>
 
 <style scoped>
-.inactive {
-  color: red;
-  text-decoration: line-through;
+.card {
+  background-color: purple;
+  color: white;
+  padding: 20px 10px;
+  margin-bottom: 10px;
 }
 </style>
